@@ -139,4 +139,149 @@ Fail early on combinations that would render broken manifests.
 {{- if and (not .Values.service.enabled) .Values.serviceMonitor.enabled -}}
 {{- fail "serviceMonitor.enabled requires service.enabled" -}}
 {{- end -}}
+{{- if .Values.statefulSet.enabled -}}
+{{- if .Values.strategy -}}
+{{- fail "strategy is for Deployments: use statefulSet.updateStrategy" -}}
+{{- end -}}
+{{- /* A pod's controller-revision-hash label is <name>-<10 chars>, at most 63. */ -}}
+{{- if gt (len (include "microservice.fullname" .)) 52 -}}
+{{- fail "statefulSet.enabled requires a fullname of at most 52 characters" -}}
+{{- end -}}
+{{- if and .Values.statefulSet.readyService (not .Values.containerPort) -}}
+{{- fail "statefulSet.readyService requires containerPort" -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+
+{{/*
+Workload kind, for the HPA's scaleTargetRef and the notes.
+*/}}
+{{- define "microservice.kind" -}}
+{{- ternary "StatefulSet" "Deployment" .Values.statefulSet.enabled -}}
+{{- end -}}
+
+{{/*
+Headless Services of a StatefulSet: <fullname>-pods governs it (one DNS record
+per pod, ready or not), <fullname>-ready lists the ready pods only.
+*/}}
+{{- define "microservice.podsServiceName" -}}
+{{- printf "%s-pods" (include "microservice.fullname" .) -}}
+{{- end -}}
+
+{{- define "microservice.readyServiceName" -}}
+{{- printf "%s-ready" (include "microservice.fullname" .) -}}
+{{- end -}}
+
+{{/*
+Pod template, shared by the Deployment and the StatefulSet.
+*/}}
+{{- define "microservice.podTemplate" -}}
+metadata:
+  labels:
+    {{- include "microservice.selectorLabels" . | nindent 4 }}
+    {{- with .Values.component }}
+    app.kubernetes.io/component: {{ . }}
+    {{- end }}
+    {{- with .Values.podLabels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+  {{- with .Values.podAnnotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  serviceAccountName: {{ include "microservice.serviceAccountName" . }}
+  automountServiceAccountToken: {{ .Values.serviceAccount.automount }}
+  {{- with .Values.imagePullSecrets }}
+  imagePullSecrets:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  securityContext:
+    {{- toYaml .Values.podSecurityContext | nindent 4 }}
+  {{- with .Values.terminationGracePeriodSeconds }}
+  terminationGracePeriodSeconds: {{ . }}
+  {{- end }}
+  {{- with .Values.initContainers }}
+  initContainers:
+    {{- tpl (toYaml .) $ | nindent 4 }}
+  {{- end }}
+  containers:
+    - name: {{ include "microservice.name" . }}
+      image: {{ include "microservice.image" . | quote }}
+      imagePullPolicy: {{ .Values.image.pullPolicy }}
+      {{- with .Values.command }}
+      command:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.args }}
+      args:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- if or .Values.containerPort .Values.extraPorts }}
+      ports:
+        {{- with .Values.containerPort }}
+        - name: http
+          containerPort: {{ . }}
+          protocol: TCP
+        {{- end }}
+        {{- with .Values.extraPorts }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      {{- end }}
+      {{- with include "microservice.containerEnv" . }}
+      {{- . | nindent 6 }}
+      {{- end }}
+      {{- with .Values.probes.startup }}
+      {{- if .enabled }}
+      startupProbe:
+        {{- include "microservice.probe" . | nindent 8 }}
+      {{- end }}
+      {{- end }}
+      {{- with .Values.probes.liveness }}
+      {{- if .enabled }}
+      livenessProbe:
+        {{- include "microservice.probe" . | nindent 8 }}
+      {{- end }}
+      {{- end }}
+      {{- with .Values.probes.readiness }}
+      {{- if .enabled }}
+      readinessProbe:
+        {{- include "microservice.probe" . | nindent 8 }}
+      {{- end }}
+      {{- end }}
+      {{- with .Values.lifecycle }}
+      lifecycle:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      resources:
+        {{- toYaml .Values.resources | nindent 8 }}
+      securityContext:
+        {{- toYaml .Values.securityContext | nindent 8 }}
+      {{- with .Values.volumeMounts }}
+      volumeMounts:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    {{- with .Values.extraContainers }}
+    {{- tpl (toYaml .) $ | nindent 4 }}
+    {{- end }}
+  {{- with .Values.volumes }}
+  volumes:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  {{- with .Values.nodeSelector }}
+  nodeSelector:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  {{- with .Values.tolerations }}
+  tolerations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  {{- with .Values.affinity }}
+  affinity:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  {{- with .Values.topologySpreadConstraints }}
+  topologySpreadConstraints:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
 {{- end -}}

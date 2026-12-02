@@ -41,9 +41,10 @@ tests:
       - equal:
           path: metadata.labels["app.kubernetes.io/version"]
           value: v1.0.0
-      - equal:
+      # The version is written on release: not pinned here.
+      - matchRegex:
           path: metadata.labels["helm.sh/chart"]
-          value: microservice-0.1.0
+          pattern: ^microservice-\d+\.\d+\.\d+$
 
   - it: renders tag and digest together
     set:

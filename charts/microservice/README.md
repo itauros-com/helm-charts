@@ -14,8 +14,10 @@ more than image, env and the occasional toggle:
 - startup + liveness on `/healthz`, readiness on `/readyz`
 - dedicated ServiceAccount with token automount off (EKS Pod Identity friendly)
 
-Workloads that don't fit (stateful, multi-container by design, heavy custom
-RBAC, e.g. Backstage) keep their own chart.
+A workload whose clients address one pod by name runs as a StatefulSet
+instead of a Deployment ([StatefulSet](#statefulset)). Workloads that don't
+fit (their own storage, multi-container by design, heavy custom RBAC, e.g.
+Backstage) keep their own chart.
 
 ## Usage
 
@@ -125,6 +127,60 @@ Names default to the **release name**, not the chart name: with release
 The `app.kubernetes.io/name` label is part of the Deployment selector, which
 Kubernetes does not allow to change. When migrating a workload from its own
 chart, set `nameOverride` to the old chart name so the selector stays the same.
+
+## StatefulSet
+
+`statefulSet.enabled: true` renders a StatefulSet instead of the Deployment,
+for a workload whose clients must come back to one specific pod: work that
+only that pod holds, such as a task kept in its memory and polled later. Pods
+are named `<fullname>-0`, `<fullname>-1`, ... and two headless Services come
+next to the ClusterIP one:
+
+| Service | Lists | Use for |
+|---|---|---|
+| `<fullname>` | ready pods, one virtual IP | calls any pod can answer |
+| `<fullname>-pods` | every pod, ready or not (`publishNotReadyAddresses`); governs the StatefulSet | `<fullname>-<n>.<fullname>-pods`: follow up work on pod `n`, also while it starts or drains |
+| `<fullname>-ready` | ready pods only (`statefulSet.readyService`) | SRV record `_http._tcp.<fullname>-ready`: pick a pod for new work |
+
+```yaml
+containerPort: 5001
+statefulSet:
+  enabled: true
+terminationGracePeriodSeconds: 900
+lifecycle:
+  preStop:
+    exec:
+      command: ["/bin/sh", "-c", "..."]   # wait for in-flight work
+autoscaling:
+  enabled: true
+  minReplicas: 1
+  maxReplicas: 4
+```
+
+The client owns the assignment: it records which pod took which piece of
+work, follows it up at that pod's name, sends it again when the pod answers
+404 or is gone, and picks pods for new work from the SRV record. A stopping
+pod leaves `<fullname>-ready` at once, so it gets no new work while its
+`preStop` hook waits for what it holds.
+
+Different from a Deployment:
+
+- **No storage.** No `volumeClaimTemplates`: the StatefulSet gives identity,
+  not disks. A workload with its own data keeps its own chart.
+- **Scaling down removes the highest ordinal.** A client that fills the
+  lowest ordinals first leaves the pod about to go mostly idle.
+- **Rollouts go one pod at a time**, highest ordinal first
+  (`statefulSet.updateStrategy` passes through verbatim; `strategy` is
+  rejected). With a long `preStop` drain, a rollout takes that long per pod.
+- **`podManagementPolicy` is immutable** (`Parallel` by default: pods start
+  and stop together when scaling).
+- **Switching a live release** deletes the Deployment and starts the
+  StatefulSet's pods. Selector labels don't change, so the ClusterIP Service
+  keeps routing to whichever pods are ready.
+- **The name** is at most 52 characters: a pod's `controller-revision-hash`
+  label adds 11 to it.
+- **Metrics:** the headless Services carry `itauros.com/headless: "true"`,
+  which the ServiceMonitor excludes, so each pod is scraped once.
 
 ## Image version
 

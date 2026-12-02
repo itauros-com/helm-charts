@@ -1,0 +1,56 @@
+{{- /*
+A StatefulSet's headless Services (README, StatefulSet):
+- <fullname>-pods governs the StatefulSet: <fullname>-<ordinal>.<fullname>-pods
+  resolves for every pod, ready or not (publishNotReadyAddresses), so a client
+  can still follow up its work on a pod that is starting or draining.
+- <fullname>-ready lists the ready pods only: its SRV record
+  (_http._tcp.<fullname>-ready) is where a client picks a pod for new work.
+Their label itauros.com/headless keeps them out of the ServiceMonitor, which
+scrapes each pod once through the ClusterIP Service.
+*/ -}}
+{{- if .Values.statefulSet.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "microservice.podsServiceName" . }}
+  labels:
+    {{- include "microservice.labels" . | nindent 4 }}
+    itauros.com/headless: "true"
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  {{- with .Values.containerPort }}
+  ports:
+    - name: http
+      port: {{ . }}
+      targetPort: http
+      protocol: TCP
+      {{- with $.Values.service.appProtocol }}
+      appProtocol: {{ . }}
+      {{- end }}
+  {{- end }}
+  selector:
+    {{- include "microservice.selectorLabels" . | nindent 4 }}
+{{- if .Values.statefulSet.readyService }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "microservice.readyServiceName" . }}
+  labels:
+    {{- include "microservice.labels" . | nindent 4 }}
+    itauros.com/headless: "true"
+spec:
+  clusterIP: None
+  ports:
+    - name: http
+      port: {{ .Values.containerPort }}
+      targetPort: http
+      protocol: TCP
+      {{- with .Values.service.appProtocol }}
+      appProtocol: {{ . }}
+      {{- end }}
+  selector:
+    {{- include "microservice.selectorLabels" . | nindent 4 }}
+{{- end }}
+{{- end }}

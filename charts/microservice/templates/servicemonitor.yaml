@@ -15,6 +15,11 @@ spec:
   selector:
     matchLabels:
       {{- include "microservice.selectorLabels" . | nindent 6 }}
+    {{- if .Values.statefulSet.enabled }}
+    matchExpressions:
+      - key: itauros.com/headless
+        operator: DoesNotExist
+    {{- end }}
   namespaceSelector:
     matchNames:
       - {{ .Release.Namespace }}

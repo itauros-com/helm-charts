@@ -4,10 +4,19 @@
 Inside the cluster:
   http://{{ include "microservice.fullname" . }}.{{ .Release.Namespace }}.svc:{{ .Values.service.port }}
 {{- end }}
+{{- if .Values.statefulSet.enabled }}
+
+One pod, ready or not:
+  {{ include "microservice.fullname" . }}-<ordinal>.{{ include "microservice.podsServiceName" . }}.{{ .Release.Namespace }}.svc
+{{- if .Values.statefulSet.readyService }}
+The ready pods (SRV):
+  _http._tcp.{{ include "microservice.readyServiceName" . }}.{{ .Release.Namespace }}.svc
+{{- end }}
+{{- end }}
 {{- if .Values.httpRoute.enabled }}
 
 Exposed via HTTPRoute on: {{ join ", " .Values.httpRoute.hostnames | default "(all listener hostnames)" }}
 {{- end }}
 
 Tail the logs:
-  kubectl -n {{ .Release.Namespace }} logs -f deploy/{{ include "microservice.fullname" . }}
+  kubectl -n {{ .Release.Namespace }} logs -f {{ ternary "statefulset" "deploy" .Values.statefulSet.enabled }}/{{ include "microservice.fullname" . }}
