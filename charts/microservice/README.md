@@ -181,6 +181,35 @@ Different from a Deployment:
 - **Metrics:** the headless Services carry `itauros.com/headless: "true"`,
   which the ServiceMonitor excludes, so each pod is scraped once.
 
+## Autoscaling
+
+`autoscaling.enabled` renders an HPA on CPU and memory, and the workload
+leaves `replicas` to it. To scale on something else, such as a queue's length
+or the workload's own load metric, use a KEDA ScaledObject in `extraObjects`
+and set `replicaCount: null`: the workload then carries no `replicas`, so a
+sync never resets what the ScaledObject's HPA chose.
+
+```yaml
+replicaCount: null
+extraObjects:
+  - apiVersion: keda.sh/v1alpha1
+    kind: ScaledObject
+    metadata:
+      name: '{{ include "microservice.fullname" . }}'
+    spec:
+      scaleTargetRef:
+        kind: StatefulSet               # apiVersion apps/v1 by default
+        name: '{{ include "microservice.fullname" . }}'
+      minReplicaCount: 1
+      maxReplicaCount: 4
+      triggers:
+        - type: metrics-api
+          metadata:
+            url: http://orders.shop.svc:8081/load
+            valueLocation: work
+            targetValue: "1"
+```
+
 ## Image version
 
 There is no `appVersion` to fall back to: `image.tag` (or `image.digest`) is
