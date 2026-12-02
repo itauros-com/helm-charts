@@ -2,6 +2,12 @@
 All notable changes to this project will be documented in this file. See [conventional commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 - - -
+## [microservice-0.3.0](https://github.com/itauros-com/helm-charts/compare/138b30e8677f0cd036ccecb54c1cf80a5c39fed0..microservice-0.3.0) - 2026-12-02
+#### Features
+- ![BREAKING](https://img.shields.io/badge/BREAKING-red) (**microservice**) choose the workload with kind (#3) - ([138b30e](https://github.com/itauros-com/helm-charts/commit/138b30e8677f0cd036ccecb54c1cf80a5c39fed0)) - [@pettinz](https://github.com/pettinz)
+
+- - -
+
 ## [microservice-0.2.0](https://github.com/itauros-com/helm-charts/compare/85624b11dffc7e53a99057ed867088d21f9b88ae..microservice-0.2.0) - 2026-12-02
 #### Features
 - (**microservice**) optional StatefulSet with headless Services (#2) - ([85624b1](https://github.com/itauros-com/helm-charts/commit/85624b11dffc7e53a99057ed867088d21f9b88ae)) - [@pettinz](https://github.com/pettinz)
