@@ -44,11 +44,11 @@
     "commonLabels": { "$ref": "#/definitions/stringMap" },
     "replicaCount": { "type": "integer", "minimum": 0 },
     "strategy": { "type": "object" },
+    "kind": { "enum": ["Deployment", "StatefulSet"] },
     "statefulSet": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "enabled": { "type": "boolean" },
         "podManagementPolicy": { "enum": ["Parallel", "OrderedReady"] },
         "updateStrategy": { "type": "object" },
         "readyService": { "type": "boolean" }

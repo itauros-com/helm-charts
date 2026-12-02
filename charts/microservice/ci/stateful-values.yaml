@@ -5,8 +5,7 @@ image:
   tag: v2.1.0
 component: converter
 containerPort: 5001
-statefulSet:
-  enabled: true
+kind: StatefulSet
 terminationGracePeriodSeconds: 900
 lifecycle:
   preStop:

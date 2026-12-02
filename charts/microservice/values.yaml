@@ -33,14 +33,16 @@ replicaCount: 1
 # Deployment strategy, passed through verbatim.
 strategy: {}
 
-# A StatefulSet instead of the Deployment, for a workload whose clients
+# Workload kind: Deployment, or StatefulSet for a workload whose clients
 # address one pod by name: work that only that pod holds, such as tasks kept
-# in its memory. Pods get stable names (<fullname>-0, -1, ...) and DNS records
-# through two headless Services, <fullname>-pods and <fullname>-ready (see
-# README, StatefulSet). No volumes are claimed: the workload stays stateless.
-# Switching on a live release replaces every pod.
+# in its memory. A StatefulSet's pods get stable names (<fullname>-0, -1, ...)
+# and DNS records through two headless Services, <fullname>-pods and
+# <fullname>-ready (see README, StatefulSet). No volumes are claimed: the
+# workload stays stateless. Changing it on a live release replaces every pod.
+kind: Deployment
+
+# kind: StatefulSet only.
 statefulSet:
-  enabled: false
   # Parallel starts and removes pods together when scaling; OrderedReady one
   # at a time. Immutable: changing it means deleting the StatefulSet.
   podManagementPolicy: Parallel
