@@ -17,6 +17,13 @@ jobs:
 
       - uses: jdx/mise-action@v5
 
+      # cog reads the committer identity even to verify a message, and panics
+      # when git has none.
+      - name: Set a git identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
       # Versions are computed from these messages on merge.
       - name: Check commits
         env:
