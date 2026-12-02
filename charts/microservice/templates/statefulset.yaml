@@ -1,0 +1,29 @@
+{{- /*
+A StatefulSet for a stateless workload whose clients address one pod by name:
+work that only that pod holds (tasks kept in its memory) is followed up at
+<fullname>-<ordinal>.<fullname>-pods. No volumeClaimTemplates: identity only,
+no storage. See README, StatefulSet.
+*/ -}}
+{{- if .Values.statefulSet.enabled }}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ include "microservice.fullname" . }}
+  labels:
+    {{- include "microservice.labels" . | nindent 4 }}
+spec:
+  serviceName: {{ include "microservice.podsServiceName" . }}
+  podManagementPolicy: {{ .Values.statefulSet.podManagementPolicy }}
+  {{- if not .Values.autoscaling.enabled }}
+  replicas: {{ .Values.replicaCount }}
+  {{- end }}
+  {{- with .Values.statefulSet.updateStrategy }}
+  updateStrategy:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "microservice.selectorLabels" . | nindent 6 }}
+  template:
+    {{- include "microservice.podTemplate" . | nindent 4 }}
+{{- end }}
