@@ -8,7 +8,7 @@ A StatefulSet's headless Services (README, StatefulSet):
 Their label itauros.com/headless keeps them out of the ServiceMonitor, which
 scrapes each pod once through the ClusterIP Service.
 */ -}}
-{{- if .Values.statefulSet.enabled }}
+{{- if eq .Values.kind "StatefulSet" }}
 apiVersion: v1
 kind: Service
 metadata:

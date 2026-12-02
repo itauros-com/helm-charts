@@ -139,25 +139,18 @@ Fail early on combinations that would render broken manifests.
 {{- if and (not .Values.service.enabled) .Values.serviceMonitor.enabled -}}
 {{- fail "serviceMonitor.enabled requires service.enabled" -}}
 {{- end -}}
-{{- if .Values.statefulSet.enabled -}}
+{{- if eq .Values.kind "StatefulSet" -}}
 {{- if .Values.strategy -}}
 {{- fail "strategy is for Deployments: use statefulSet.updateStrategy" -}}
 {{- end -}}
 {{- /* A pod's controller-revision-hash label is <name>-<10 chars>, at most 63. */ -}}
 {{- if gt (len (include "microservice.fullname" .)) 52 -}}
-{{- fail "statefulSet.enabled requires a fullname of at most 52 characters" -}}
+{{- fail "kind StatefulSet requires a fullname of at most 52 characters" -}}
 {{- end -}}
 {{- if and .Values.statefulSet.readyService (not .Values.containerPort) -}}
 {{- fail "statefulSet.readyService requires containerPort" -}}
 {{- end -}}
 {{- end -}}
-{{- end -}}
-
-{{/*
-Workload kind, for the HPA's scaleTargetRef and the notes.
-*/}}
-{{- define "microservice.kind" -}}
-{{- ternary "StatefulSet" "Deployment" .Values.statefulSet.enabled -}}
 {{- end -}}
 
 {{/*

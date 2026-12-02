@@ -130,7 +130,7 @@ chart, set `nameOverride` to the old chart name so the selector stays the same.
 
 ## StatefulSet
 
-`statefulSet.enabled: true` renders a StatefulSet instead of the Deployment,
+`kind: StatefulSet` (default `Deployment`) renders a StatefulSet instead of the Deployment,
 for a workload whose clients must come back to one specific pod: work that
 only that pod holds, such as a task kept in its memory and polled later. Pods
 are named `<fullname>-0`, `<fullname>-1`, ... and two headless Services come
@@ -144,8 +144,7 @@ next to the ClusterIP one:
 
 ```yaml
 containerPort: 5001
-statefulSet:
-  enabled: true
+kind: StatefulSet
 terminationGracePeriodSeconds: 900
 lifecycle:
   preStop:

@@ -13,7 +13,7 @@ set:
   image.repository: registry.example.com/converter
   image.tag: v2.1.0
   containerPort: 5001
-  statefulSet.enabled: true
+  kind: StatefulSet
 tests:
   - it: renders a StatefulSet instead of the Deployment
     asserts:
@@ -140,7 +140,7 @@ tests:
 
   - it: renders no headless Service for a Deployment
     set:
-      statefulSet.enabled: false
+      kind: Deployment
     asserts:
       - hasDocuments:
           count: 0
@@ -206,7 +206,7 @@ tests:
       fullnameOverride: a-very-long-workload-name-that-goes-past-fifty-two-chars
     asserts:
       - failedTemplate:
-          errorMessage: statefulSet.enabled requires a fullname of at most 52 characters
+          errorMessage: kind StatefulSet requires a fullname of at most 52 characters
         template: templates/deployment.yaml
 
   - it: requires a port for the ready Service
@@ -236,3 +236,11 @@ tests:
       - notExists:
           path: spec.ports
         template: templates/service-headless.yaml
+
+  - it: rejects an unknown kind
+    set:
+      kind: DaemonSet
+    asserts:
+      - failedTemplate:
+          errorPattern: "kind"
+        template: templates/deployment.yaml

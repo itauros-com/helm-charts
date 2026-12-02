@@ -15,7 +15,7 @@ spec:
   selector:
     matchLabels:
       {{- include "microservice.selectorLabels" . | nindent 6 }}
-    {{- if .Values.statefulSet.enabled }}
+    {{- if eq .Values.kind "StatefulSet" }}
     matchExpressions:
       - key: itauros.com/headless
         operator: DoesNotExist

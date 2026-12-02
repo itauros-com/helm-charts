@@ -1,5 +1,5 @@
 {{- include "microservice.validate" . -}}
-{{- if not .Values.statefulSet.enabled }}
+{{- if eq .Values.kind "Deployment" }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:

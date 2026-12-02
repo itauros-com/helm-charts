@@ -4,7 +4,7 @@ work that only that pod holds (tasks kept in its memory) is followed up at
 <fullname>-<ordinal>.<fullname>-pods. No volumeClaimTemplates: identity only,
 no storage. See README, StatefulSet.
 */ -}}
-{{- if .Values.statefulSet.enabled }}
+{{- if eq .Values.kind "StatefulSet" }}
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
