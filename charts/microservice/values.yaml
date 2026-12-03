@@ -28,6 +28,9 @@ component: ""
 # Extra labels added to every resource (not to selectors).
 commonLabels: {}
 
+# Replicas, unless autoscaling.enabled. null leaves them out of the workload,
+# for an autoscaler from outside the chart (a KEDA ScaledObject in
+# extraObjects): it owns them, and the API server starts the workload at 1.
 replicaCount: 1
 
 # Deployment strategy, passed through verbatim.

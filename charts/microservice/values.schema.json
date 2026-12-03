@@ -42,7 +42,7 @@
     "partOf": { "type": "string" },
     "component": { "type": "string" },
     "commonLabels": { "$ref": "#/definitions/stringMap" },
-    "replicaCount": { "type": "integer", "minimum": 0 },
+    "replicaCount": { "type": ["integer", "null"], "minimum": 0 },
     "strategy": { "type": "object" },
     "kind": { "enum": ["Deployment", "StatefulSet"] },
     "statefulSet": {

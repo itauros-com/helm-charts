@@ -154,6 +154,17 @@ Fail early on combinations that would render broken manifests.
 {{- end -}}
 
 {{/*
+"true" when the workload sets its replicas: not when the chart's HPA scales it,
+nor when replicaCount is null (an autoscaler from outside the chart, such as
+KEDA's ScaledObject, owns them, and a sync would otherwise reset them).
+*/}}
+{{- define "microservice.replicas" -}}
+{{- if and (not .Values.autoscaling.enabled) (not (kindIs "invalid" .Values.replicaCount)) -}}
+true
+{{- end -}}
+{{- end }}
+
+{{/*
 Headless Services of a StatefulSet: <fullname>-pods governs it (one DNS record
 per pod, ready or not), <fullname>-ready lists the ready pods only.
 */}}

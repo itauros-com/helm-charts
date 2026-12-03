@@ -237,6 +237,17 @@ tests:
           path: spec.ports
         template: templates/service-headless.yaml
 
+  - it: leaves the StatefulSet's replicas to an outside autoscaler
+    set:
+      replicaCount: null
+    asserts:
+      - notExists:
+          path: spec.replicas
+        template: templates/statefulset.yaml
+      - hasDocuments:
+          count: 0
+        template: templates/hpa.yaml
+
   - it: rejects an unknown kind
     set:
       kind: DaemonSet

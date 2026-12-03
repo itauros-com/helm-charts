@@ -68,6 +68,21 @@ tests:
       - notExists:
           path: spec.replicas
 
+  - it: omits replicas when an outside autoscaler owns them
+    set:
+      replicaCount: null
+    asserts:
+      - notExists:
+          path: spec.replicas
+
+  - it: keeps zero replicas
+    set:
+      replicaCount: 0
+    asserts:
+      - equal:
+          path: spec.replicas
+          value: 0
+
   - it: renders env sorted, then extraEnv
     set:
       env:

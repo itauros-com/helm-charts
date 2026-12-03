@@ -7,7 +7,7 @@ metadata:
   labels:
     {{- include "microservice.labels" . | nindent 4 }}
 spec:
-  {{- if not .Values.autoscaling.enabled }}
+  {{- if include "microservice.replicas" . }}
   replicas: {{ .Values.replicaCount }}
   {{- end }}
   {{- with .Values.strategy }}

@@ -14,7 +14,7 @@ metadata:
 spec:
   serviceName: {{ include "microservice.podsServiceName" . }}
   podManagementPolicy: {{ .Values.statefulSet.podManagementPolicy }}
-  {{- if not .Values.autoscaling.enabled }}
+  {{- if include "microservice.replicas" . }}
   replicas: {{ .Values.replicaCount }}
   {{- end }}
   {{- with .Values.statefulSet.updateStrategy }}
